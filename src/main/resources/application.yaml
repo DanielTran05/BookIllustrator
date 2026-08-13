@@ -3,6 +3,10 @@ server:
   servlet:
     context-path: /book-illustrator
 
+app:
+  storage:
+    root: ./data
+
 spring:
   application:
     name: book-illustrator
