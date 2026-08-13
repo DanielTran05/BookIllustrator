@@ -1,6 +1,7 @@
 package dev.phu.gradion.book_illustrator.project.controller;
 
 import dev.phu.gradion.book_illustrator.project.dto.request.CreateProjectRequest;
+import dev.phu.gradion.book_illustrator.project.dto.response.ProjectDetailResponse;
 import dev.phu.gradion.book_illustrator.project.dto.response.ProjectResponse;
 import dev.phu.gradion.book_illustrator.project.service.ProjectService;
 import jakarta.validation.Valid;
@@ -22,8 +23,8 @@ public class ProjectController {
     private final ProjectService projectService;
 
     @PostMapping
-    public ResponseEntity<ProjectResponse> createProject(@Valid @RequestBody CreateProjectRequest request) throws Exception {
-        // TODO currentUserId
+    public ResponseEntity<ProjectResponse> createProject(@Valid @RequestBody CreateProjectRequest request)
+            throws Exception {
         return ResponseEntity.ok(
                 projectService.createProject(1L, request)
         );
@@ -31,9 +32,15 @@ public class ProjectController {
 
     @GetMapping
     public ResponseEntity<List<ProjectResponse>> getProjects() {
-        // TODO currentUserId
         return ResponseEntity.ok(
                 projectService.getProjects(1L)
+        );
+    }
+
+    @GetMapping("/{projectId}")
+    public ResponseEntity<ProjectDetailResponse> getProject(@PathVariable String projectId) {
+        return ResponseEntity.ok(
+                projectService.getProject(1L, 5L)
         );
     }
 

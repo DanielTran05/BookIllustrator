@@ -5,9 +5,11 @@ import dev.phu.gradion.book_illustrator.pipeline.enums.PipelineStepStatus;
 import dev.phu.gradion.book_illustrator.pipeline.enums.PipelineStepType;
 import dev.phu.gradion.book_illustrator.pipeline.repository.PipelineStepRepository;
 import dev.phu.gradion.book_illustrator.project.dto.request.CreateProjectRequest;
-import dev.phu.gradion.book_illustrator.project.dto.response.ProjectResponse;
+import dev.phu.gradion.book_illustrator.project.dto.response.*;
 import dev.phu.gradion.book_illustrator.project.entity.Project;
 import dev.phu.gradion.book_illustrator.project.enums.ProjectStatus;
+import dev.phu.gradion.book_illustrator.project.repository.ChapterRepository;
+import dev.phu.gradion.book_illustrator.project.repository.CharacterRepository;
 import dev.phu.gradion.book_illustrator.project.repository.ProjectRepository;
 import dev.phu.gradion.book_illustrator.storage.service.FileStorageService;
 import dev.phu.gradion.book_illustrator.user.entity.User;
@@ -28,6 +30,8 @@ import java.util.List;
 @Transactional
 @Slf4j
 public class ProjectService {
+    ChapterRepository chapterRepository;
+    CharacterRepository characterRepository;
     ProjectRepository projectRepository;
     UserRepository userRepository;
     PipelineStepRepository pipelineStepRepository;
@@ -67,14 +71,76 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public List<ProjectResponse> getProjects(Long userId) {
-        // TODO
-        return null;
+        List<Project> allProjects = projectRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
+
+        return allProjects.stream()
+                .map(p -> new ProjectResponse(p.getId(), p.getTitle(), p.getStatus(), p.getCreatedAt(), p.getUpdatedAt()))
+                .toList();
     }
 
+//    @Transactional(readOnly = true)
+//    public ProjectResponse getProject(Long userId, Long projectId) {
+//        Project p = projectRepository.findByIdAndUserId(projectId, userId)
+//                .orElseThrow(() -> new IllegalArgumentException("Project not found or access denied"));
+//
+//        return new ProjectResponse(
+//                p.getId(),
+//                p.getTitle(),
+//                p.getStatus(),
+//                p.getCreatedAt(),
+//                p.getUpdatedAt()
+//        );
+//    }
     @Transactional(readOnly = true)
-    public ProjectResponse getProject(Long userId, Long projectId) {
-        // TODO
-        return null;
+    public ProjectDetailResponse getProject(Long userId, Long projectId) {
+
+        Project project = projectRepository
+                .findByIdAndUserId(projectId, userId)
+                .orElseThrow(() ->new IllegalArgumentException("Project not found or access denied"));
+
+        List<ProjectStepResponse> steps = pipelineStepRepository.findAllByProjectIdOrderById(projectId)
+                        .stream()
+                        .map(step -> new ProjectStepResponse(
+                                step.getStepType(),
+                                step.getStatus()
+                        ))
+                        .toList();
+
+        List<CharacterResponse> characters =characterRepository.findAllByProjectIdOrderById(projectId)
+                        .stream()
+                        .map(character -> new CharacterResponse(
+                                character.getId(),
+                                character.getName(),
+                                character.getPrompt(),
+                                character.getPortraitPath()
+                        ))
+                        .toList();
+
+        List<ChapterResponse> chapters = chapterRepository
+                        .findAllByProjectIdOrderById(projectId)
+                        .stream()
+                        .map(chapter -> new ChapterResponse(
+                                chapter.getId(),
+                                chapter.getName(),
+                                chapter.getPrompt(),
+                                chapter.getIllustrationPath()
+                        ))
+                        .toList();
+
+        String bookText = fileStorageService.readBook(project.getBookTextPath());
+
+        return new ProjectDetailResponse(
+                project.getId(),
+                project.getTitle(),
+                project.getStatus(),
+                bookText,
+                project.getCreatedAt(),
+                project.getUpdatedAt(),
+                project.getStylePrompt(),
+                characters,
+                chapters,
+                steps
+        );
     }
 
     @Transactional
