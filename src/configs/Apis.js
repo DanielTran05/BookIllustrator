@@ -6,6 +6,9 @@ export const endpoints = {
     'login': '/auth/token',
     'register': '/register',
     'current-user': '/users/my-info',
+
+    //project
+    'projects': "/projects",
 }
 
 export const authApis = () => {
