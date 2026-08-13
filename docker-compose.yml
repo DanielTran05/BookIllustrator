@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: book-illustrator-postgres
+    environment:
+      POSTGRES_DB: book_illustrator
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"     #machine:container
+    volumes:
+      - book_illustrator_data:/var/lib/postgresql/data
+
+volumes:
+  book_illustrator_data:

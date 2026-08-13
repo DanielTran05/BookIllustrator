@@ -1,0 +1,23 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /book-illustrator
+
+spring:
+  application:
+    name: book-illustrator
+
+  datasource:
+    url: jdbc:postgresql://localhost:5433/book_illustrator
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
