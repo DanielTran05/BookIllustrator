@@ -48,4 +48,8 @@ public class PipelineStep {
 
     @Column(columnDefinition = "TEXT")
     String errorMessage;
+
+    @Version
+    @Column(columnDefinition = "bigint default 0")
+    private Long version;
 }

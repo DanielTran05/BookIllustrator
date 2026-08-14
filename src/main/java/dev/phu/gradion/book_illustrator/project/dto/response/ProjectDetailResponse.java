@@ -13,6 +13,7 @@ public record ProjectDetailResponse(
         Instant createdAt,
         Instant updatedAt,
         String style,
+        String interactionId,
         List<CharacterResponse> characters,
         List<ChapterResponse> chapters,
         List<ProjectStepResponse> steps

@@ -42,9 +42,9 @@ public class ProjectController {
     }
 
     @GetMapping("/{projectId}")
-    public ResponseEntity<ProjectDetailResponse> getProject(@PathVariable String projectId) {
+    public ResponseEntity<ProjectDetailResponse> getProject(@PathVariable Long projectId) {
         return ResponseEntity.ok(
-                projectService.getProject(1L, 5L)
+                projectService.getProject(1L, projectId)
         );
     }
 

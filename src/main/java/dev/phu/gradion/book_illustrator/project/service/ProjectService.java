@@ -124,6 +124,7 @@ public class ProjectService {
                 project.getCreatedAt(),
                 project.getUpdatedAt(),
                 project.getStylePrompt(),
+                project.getInteractionId(),
                 characters,
                 chapters,
                 steps

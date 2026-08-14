@@ -47,6 +47,9 @@ public class Project {
     @Column
     PipelineStepType currentStep;
 
+    @Column(name = "interaction_id")
+    private String interactionId;
+
     @Column(nullable = false, updatable = false)
     Instant createdAt;
 
