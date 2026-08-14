@@ -26,10 +26,17 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
-
+#
+#gemini:
+#  api-key: ${GEMINI_API_KEY}
+#  api-url: https://generativelanguage.googleapis.com/v1beta
+#  text-model: gemini-3.6-flash
+#  image-model: gemini-3.1-flash-image
+#  mock-image-generation: true
+#
 gemini:
   api-key: ${GEMINI_API_KEY}
   api-url: https://generativelanguage.googleapis.com/v1beta
-  text-model: gemini-3.6-flash
-  image-model: gemini-3.1-flash-image
-  mock-image-generation: true
+  text-model: ${GEMINI_TEXT_MODEL:gemini-3.6-flash}
+  image-model: ${GEMINI_IMAGE_MODEL:gemini-3.1-flash-image}
+  mock-image-generation: ${GEMINI_MOCK_IMAGE_GENERATION:true}
