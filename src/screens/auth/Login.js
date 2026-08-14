@@ -1,7 +1,7 @@
 import React, { useState, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MyUserContext } from '../../configs/Context';
-import { authApis, endpoints } from '../../configs/Apis'; // Trỏ đúng đường dẫn
+import { authApis, endpoints } from '../../configs/Apis';
 import './Login.css'
 
 const Login = () => {

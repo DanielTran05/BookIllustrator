@@ -12,7 +12,6 @@ export const endpoints = {
     'projects': "/projects",
 }
 
-// Bật withCredentials để trình duyệt TỰ ĐỘNG gửi Session Cookie
 export const authApis = () => {
     return axios.create({
         baseURL: SERVER_URL,
