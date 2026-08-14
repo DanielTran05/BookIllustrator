@@ -1,107 +1,106 @@
-# Architecture Decisions
+# Architecture & Design Decisions
 
-## 1. Backend Technology
+## Decision 1 — Stack and storage
 
-**Decision**
+**Decision:** Use Spring Boot + PostgreSQL for the backend, React for the frontend, and Flyway for database migrations.
 
-Use Java 21 with Spring Boot for the backend.
+The backend uses Spring Data JPA for persistence, while PostgreSQL stores users, sessions, projects, pipeline steps, characters, and generated-content metadata.
 
-**Reason**
+**Why:** This stack is simple enough for the assignment while still providing transactional database operations and persistent workflow state. PostgreSQL was preferred over an in-memory solution because pipeline progress must survive application restarts and page refreshes.
 
-Spring Boot provides the required foundation for building REST APIs,
-database access, validation, testing, and integration with external
-services. Java 21 is the selected Java version for this project.
+**AI override:** AI initially suggested introducing more infrastructure such as Redis, Kafka, or a separate job queue for the pipeline. I deliberately did not adopt that recommendation because the current application is a single-application assignment and does not require distributed processing. Adding those components would increase complexity without solving a demonstrated requirement.
 
 ---
 
-## 2. Database
+## Decision 2 — Model pipeline progress in the database
 
-**Decision**
+**Decision:** Represent the illustration workflow using persisted `PipelineStep` records rather than keeping the current step only in frontend state.
 
-Use PostgreSQL as the primary relational database.
+Each project has ordered pipeline steps with statuses such as:
 
-**Reason**
+* `PENDING`
+* `RUNNING`
+* `SUCCEEDED`
+* `FAILED`
 
-The application contains relational data such as users, projects,
-pipeline steps, attempts, characters, chapters, and generated assets.
-PostgreSQL is suitable for modelling and querying these relationships.
+The backend validates the previous step before allowing the next step to start.
 
----
+This means a page refresh does not reset the workflow. The frontend reloads the project and pipeline state from the backend and reconstructs the UI from the persisted state.
 
-## 3. Database Migration
+**Why:** The database is the source of truth for workflow progress. Browser state is temporary and cannot safely represent a persistent pipeline.
 
-**Decision**
-
-Use Flyway for database schema migrations.
-
-**Reason**
-
-Database schema changes should be version-controlled and reproducible
-across development environments. Flyway allows schema changes to be
-tracked as migration scripts instead of relying on Hibernate to create
-or modify the database schema automatically.
+**AI override:** AI suggested relying more heavily on frontend state to control the current pipeline step. I rejected this because it would allow the UI to become inconsistent with the backend after a refresh, a second browser tab, or another request.
 
 ---
 
-## 4. Pipeline Execution Model
+## Decision 3 — Prevent duplicate execution
 
-**Decision**
+**Decision:** A pipeline step cannot be started when its persisted status is already `RUNNING` or `SUCCEEDED`.
 
-Represent each project processing stage as a PipelineStep.
+The backend performs the validation before changing the step to `RUNNING`.
 
-The initial pipeline consists of:
+The step transition is persisted inside a transaction, with the start operation using a separate transaction boundary where appropriate:
 
-- STYLE
-- CHARACTERS
-- PORTRAITS
-- CHAPTERS
-- ILLUSTRATIONS
+```java
+@Transactional(propagation = Propagation.REQUIRES_NEW)
+```
 
-**Reason**
+The frontend also reflects the `RUNNING` state, but frontend disabling is treated only as a UX improvement, not as the concurrency protection.
 
-Each stage has its own lifecycle and can fail or be retried independently.
-Representing the stages explicitly also allows the application to expose
-progress to the user.
+**Why:** A user can refresh the page, double-click a button, open multiple tabs, or send duplicate requests. Therefore duplicate-execution protection must exist on the backend.
+
+**AI override:** AI suggested treating the frontend loading/disabled state as the primary protection against duplicate generation. I deliberately rejected that approach because frontend state cannot protect against concurrent HTTP requests.
 
 ---
 
-## 5. Attempt Model
+## Decision 4 — Retry only missing work
 
-**Decision**
+**Decision:** Retry operations should reuse successfully persisted results instead of regenerating everything.
 
-An Attempt represents one complete execution of a PipelineStep.
+For example, when generating character portraits, characters that already have a `portraitPath` are skipped:
 
-A status transition does not create a new Attempt.
+```java
+if (character.getPortraitPath() != null) {
+    continue;
+}
+```
 
-For example:
+This allows a partially completed generation operation to continue from the missing items.
 
-PENDING → RUNNING → SUCCEEDED
+**Why:** Gemini is an external dependency and generation can fail because of network errors, API errors, or quota limits. Persisting successful results makes retries incremental and avoids unnecessary API calls.
 
-is one Attempt.
-
-If the execution fails and the user retries:
-
-Attempt 1:
-PENDING → RUNNING → FAILED
-
-Attempt 2:
-PENDING → RUNNING → SUCCEEDED
-
-**Reason**
-
-This preserves the execution history of each pipeline step and allows
-failed executions to be retried without overwriting previous attempts.
+**AI override:** AI initially proposed simply restarting the entire generation operation on failure. I changed this to an incremental retry approach because regenerating already-successful characters wastes API quota and can also produce inconsistent visual results.
 
 ---
 
-## 6. AI Integration
+## Decision 5 — Gemini interaction continuity and image-generation fallback
 
-**Decision**
+**Decision:** Related text-generation steps preserve the Gemini interaction ID returned by the previous interaction. The latest interaction ID is persisted and passed to the next generation request when continuation is required.
 
-Keep Gemini integration behind a service layer instead of calling the
-Gemini API directly from controllers.
+Image generation is additionally configurable through:
 
-**Reason**
+```yaml
+gemini:
+  mock-image-generation: true
+```
 
-This separates the application workflow from the external AI provider
-and makes the Gemini integration easier to test, replace, and maintain.
+When mock mode is enabled, a local image is returned instead of consuming the Gemini image-generation API.
+
+**Why:** Continuing the interaction helps preserve book/style context across generation steps. Mock image generation makes development and automated testing deterministic and avoids consuming Gemini quota.
+
+**AI override:** AI suggested depending entirely on the live Gemini image API for the generation pipeline. I deliberately added mock image generation because the image API is quota-limited and external. This allows the pipeline and tests to be verified even when real image generation is unavailable.
+
+---
+
+## Decision 6 — If I had one more day
+
+If I had one additional day, I would prioritize **hardening concurrency and integration behavior** rather than adding new user-facing features.
+
+Specifically, I would:
+
+1. Add a stronger database-level concurrency test for two simultaneous requests attempting to start the same pipeline step.
+2. Add an integration test covering the complete five-step happy path with Gemini mocked.
+3. Improve failure/retry state handling so failed long-running operations are easier to resume and diagnose.
+4. Review API error responses and make them more consistent for frontend handling.
+
+I would not spend the additional day adding Redis, Kafka, a distributed job queue, or a more complex authentication system because those would increase infrastructure complexity without being necessary for the current requirements.

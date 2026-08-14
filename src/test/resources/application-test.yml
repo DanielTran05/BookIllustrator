@@ -1,0 +1,6 @@
+gemini:
+  api-key: test-api-key
+  api-url: http://localhost
+  text-model: test-model
+  image-model: test-model
+  mock-image-generation: true
