@@ -1,5 +1,7 @@
 package dev.phu.gradion.book_illustrator.gemini.service;
 
+import dev.phu.gradion.book_illustrator.project.entity.Character;
+import dev.phu.gradion.book_illustrator.project.entity.Project;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -13,4 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 @Slf4j
 public class GeminiService {
+    public byte[] generatePortrait(
+            Project project,
+            Character character
+    ) {
+        return null;
+    }
 }

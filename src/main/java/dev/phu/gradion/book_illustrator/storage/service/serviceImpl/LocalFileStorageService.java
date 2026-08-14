@@ -60,6 +60,47 @@ public class LocalFileStorageService implements FileStorageService {
     }
 
     @Override
+    public String savePortrait(Long projectId, Long characterId, byte[] image) {
+        try {
+            Path directory = rootPath
+                    .resolve("projects")
+                    .resolve(String.valueOf(projectId))
+                    .resolve("portraits");
+
+            Files.createDirectories(directory);
+
+            Path imagePath = directory.resolve(characterId + ".png");
+
+            Files.write(imagePath, image);
+
+            return imagePath.toString();
+
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to save portrait", e
+            );
+        }
+    }
+
+    public String saveIllustration(Long projectId, Long chapterId, byte[] image) {
+        try {
+            Path directory = rootPath
+                    .resolve("projects")
+                    .resolve(String.valueOf(projectId))
+                    .resolve("illustrations");
+
+            Files.createDirectories(directory);
+
+            Path imagePath = directory.resolve(chapterId + ".png");
+            Files.write(imagePath, image);
+
+            return imagePath.toString().replace("\\", "/");
+
+        } catch (IOException e) {
+            throw new IllegalStateException("Failed to save illustration", e);
+        }
+    }
+
+    @Override
     public void deleteProjectFiles(Long projectId) {
         // implement later
     }
