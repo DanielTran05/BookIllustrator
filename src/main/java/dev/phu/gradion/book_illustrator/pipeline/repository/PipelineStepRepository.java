@@ -13,8 +13,5 @@ public interface PipelineStepRepository extends JpaRepository<PipelineStep, Long
 
     List<PipelineStep> findAllByProjectIdOrderById(Long projectId);
 
-    Optional<PipelineStep> findByProjectIdAndStepType(
-            Long projectId,
-            PipelineStepType stepType                           //STYLE, CHARACTER, ...
-    );
+    Optional<PipelineStep> findByProjectIdAndStepType(Long projectId,PipelineStepType stepType);    //STYLE, CHARACTER, ...
 }

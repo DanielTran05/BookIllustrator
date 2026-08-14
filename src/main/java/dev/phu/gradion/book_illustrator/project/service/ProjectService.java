@@ -78,19 +78,6 @@ public class ProjectService {
                 .toList();
     }
 
-//    @Transactional(readOnly = true)
-//    public ProjectResponse getProject(Long userId, Long projectId) {
-//        Project p = projectRepository.findByIdAndUserId(projectId, userId)
-//                .orElseThrow(() -> new IllegalArgumentException("Project not found or access denied"));
-//
-//        return new ProjectResponse(
-//                p.getId(),
-//                p.getTitle(),
-//                p.getStatus(),
-//                p.getCreatedAt(),
-//                p.getUpdatedAt()
-//        );
-//    }
     @Transactional(readOnly = true)
     public ProjectDetailResponse getProject(Long userId, Long projectId) {
 
