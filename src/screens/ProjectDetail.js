@@ -195,11 +195,15 @@ const ProjectDetail = () => {
                 <button 
                   className="gd-btn gd-btn-primary" 
                   style={{ marginTop: '14px' }} 
-                  disabled={isGenerating || currentStep.status === 'IN_PROGRESS'}
+                  disabled={isGenerating || currentStep.status === 'IN_PROGRESS' || currentStep.status === 'RUNNING'}
                   onClick={() => handleRunStep(currentStep.type)}
                 >
-                  {isGenerating ? 'Generating…' : `Generate ${STEP_CONFIG[currentStep.type]}`}
-                  {!isGenerating && <span className="gd-arrow">→</span>}
+                  {isGenerating && currentStep.status === 'FAILED' ? 'Regenerating…' : 
+                  isGenerating || currentStep.status === 'RUNNING' ? 'Generating…' : 
+                  currentStep.status === 'FAILED' ? `Regenerate ${STEP_CONFIG[currentStep.type]}` : 
+                  `Generate ${STEP_CONFIG[currentStep.type]}`}
+                  
+                  {!isGenerating && currentStep.status !== 'FAILED' && currentStep.status !== 'RUNNING' && <span className="gd-arrow">→</span>}
                 </button>
               </>
             )}
@@ -220,7 +224,7 @@ const ProjectDetail = () => {
                     <div key={chap.id} className="entity-card">
                       <div className="art-frame">
                         {chap.illustrationPath ? (
-                          <img src={chap.illustrationPath} alt={chap.name} />
+                          <img src={`${process.env.REACT_APP_API_BASE_URL}/api/images/illustrations/${chap.id}`} alt={chap.name} />
                         ) : (
                           <span className="empty-state">NOT GENERATED YET</span>
                         )}
@@ -246,7 +250,7 @@ const ProjectDetail = () => {
                     <div key={char.id} className="entity-card">
                       <div className="art-frame">
                         {char.portraitPath ? (
-                          <img src={char.portraitPath} alt={char.name} />
+                          <img src={`${process.env.REACT_APP_API_BASE_URL}/api/images/portraits/${char.id}`} alt={char.name} />
                         ) : (
                           <span className="empty-state">NOT GENERATED YET</span>
                         )}

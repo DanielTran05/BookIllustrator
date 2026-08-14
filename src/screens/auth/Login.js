@@ -40,6 +40,8 @@ const Login = () => {
                 email: email.trim()
             });
 
+            localStorage.setItem('user', JSON.stringify(response.data));
+
             // CẬP NHẬT CONTEXT
             dispatch({
                 type: "LOGIN",

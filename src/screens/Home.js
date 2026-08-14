@@ -27,6 +27,23 @@ const Home = () => {
     fetchProjects();
   }, []);
 
+  const ORDERED_STEPS = ['STYLE', 'CHARACTERS', 'PORTRAITS', 'CHAPTERS', 'ILLUSTRATIONS'];
+  const STEP_LABELS = {
+    STYLE: 'Style',
+    CHARACTERS: 'Characters',
+    PORTRAITS: 'Portraits',
+    CHAPTERS: 'Chapters',
+    ILLUSTRATIONS: 'Illustrations'
+  };
+
+  // Helper: Lấy danh sách các bước ĐÃ HOÀN THÀNH (SUCCEEDED)
+  const getCompletedSteps = (steps = []) => {
+    return ORDERED_STEPS.filter(type => {
+      const step = steps.find(s => s.type === type);
+      return step && step.status === 'SUCCEEDED';
+    });
+  };
+
   const renderStatusBadge = (status) => {
     switch (status) {
       case 'DONE':
@@ -65,52 +82,64 @@ const Home = () => {
     <div className="app-body">
       <div className="list-head">
         <h2>Your projects</h2>
-        <button 
-          className="gd-btn gd-btn-primary" 
-          onClick={() => navigate('/projects/new')}
-        >
+        <button className="gd-btn gd-btn-primary" onClick={() => navigate('/projects/new')}>
           + New project
         </button>
       </div>
 
-      {error && (
-        <div className="gd-field err" style={{ marginBottom: '16px' }}>
-          {error}
-        </div>
-      )}
+      {error && <div className="gd-field err" style={{ marginBottom: '16px' }}>{error}</div>}
 
       {projects.length === 0 ? (
         <div className="empty-state">
           <p style={{ margin: 0 }}>No projects yet.</p>
-          <button 
-            className="gd-btn gd-btn-primary" 
-            style={{ marginTop: '16px' }}
-            onClick={() => navigate('/projects/new')}
-          >
+          <button className="gd-btn gd-btn-primary" style={{ marginTop: '16px' }} onClick={() => navigate('/projects/new')}>
             + New project
           </button>
         </div>
       ) : (
         <div className="project-list">
-          {projects.map((p, i) => (
-            <div
-              key={p.id}
-              className="project-row"
-              style={{ '--stagger': `${i * 45}ms` }}
-              tabIndex="0"
-              onClick={() => navigate(`/projects/${p.id}`)}
-              onKeyDown={(e) => e.key === 'Enter' && navigate(`/projects/${p.id}`)}
-            >
-              <div className="title">
-                <h4>{p.title}</h4>
-                <span className="meta">
-                  Created {formatDate(p.createdAt)}
-                </span>
+          {projects.map((p, i) => {
+            const completedStepTypes = getCompletedSteps(p.steps);
+            
+            // Nối chuỗi "Style + Characters done"
+            let metaText = `Created ${formatDate(p.createdAt)}`;
+            if (completedStepTypes.length > 0) {
+              const labels = completedStepTypes.map(type => STEP_LABELS[type]);
+              metaText += ` · ${labels.join(' + ')} done`;
+            }
+
+            return (
+              <div
+                key={p.id}
+                className="project-row"
+                style={{ '--stagger': `${i * 45}ms` }}
+                tabIndex="0"
+                onClick={() => navigate(`/projects/${p.id}`)}
+                onKeyDown={(e) => e.key === 'Enter' && navigate(`/projects/${p.id}`)}
+              >
+                {/* TRÁI: Tiêu đề và Mô tả */}
+                <div className="title">
+                  <h4>{p.title}</h4>
+                  <span className="meta">{metaText}</span>
+                </div>
+                
+                {/* PHẢI: Thanh tiến trình và Nút trạng thái */}
+                <div className="status-section">
+                  {/* Chỉ hiển thị gạch ngang nếu project không phải là DRAFT */}
+                  {p.status !== 'DRAFT' && (
+                    <div className="mini-progress">
+                      {ORDERED_STEPS.map((type, index) => {
+                        const isDone = completedStepTypes.includes(type);
+                        return <div key={index} className={`dash ${isDone ? 'done' : ''}`}></div>;
+                      })}
+                    </div>
+                  )}
+                  
+                  {renderStatusBadge(p.status)}
+                </div>
               </div>
-              
-              {renderStatusBadge(p.status)}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

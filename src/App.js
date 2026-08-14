@@ -12,11 +12,22 @@ import ProjectDetail from "./screens/ProjectDetail";
 import Login from "./screens/auth/Login";
 
 const App = () => {
-  const [user, dispatch] = useReducer(MyUserReducer, null);
+  const initUser = () => {
+    const savedUser = localStorage.getItem('user');
+    return savedUser ? JSON.parse(savedUser) : null; 
+  };
+
+  const [user, dispatch] = useReducer(MyUserReducer, initUser());
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const checkSession = async () => {
+      // Thêm chốt chặn: Nếu đã có user trong localStorage thì tắt loading và ngừng luôn, không gọi API nữa
+      if (localStorage.getItem('user')) {
+        setLoading(false);
+        return;
+      }
+
       try {
         let res = await authApis().get(endpoints['current-user']);
         dispatch({ type: "LOGIN", payload: res.data });

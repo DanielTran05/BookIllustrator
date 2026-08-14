@@ -314,3 +314,34 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   color: #6b7280;
   line-height: 1.5;
 }
+
+/* Layout cho một dòng Project */
+.project-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  /* Giữ nguyên các padding/border cũ của bạn nếu có */
+}
+
+/* Khu vực hiển thị gạch ngang và Badge */
+.status-section {
+  display: flex;
+  align-items: center;
+  gap: 20px; /* Khoảng cách giữa thanh gạch và nút In progress */
+}
+
+.mini-progress {
+  display: flex;
+  gap: 4px;
+}
+
+.mini-progress .dash {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: #d1d5db; /* Màu xám mặc định (chưa chạy) */
+}
+
+.mini-progress .dash.done {
+  background-color: #ff6b00; /* Màu cam Gradion (đã xong) */
+}
