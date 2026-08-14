@@ -66,7 +66,7 @@ public class ProjectService {
 
         pipelineStepRepository.saveAll(steps);
 
-        return new ProjectResponse(p.getId(), p.getTitle(), p.getStatus(), p.getCreatedAt(), p.getUpdatedAt());
+        return new ProjectResponse(p.getId(), p.getTitle(), p.getStatus(), p.getCreatedAt(), p.getUpdatedAt(), null);
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +74,20 @@ public class ProjectService {
         List<Project> allProjects = projectRepository.findAllByUserIdOrderByCreatedAtDesc(userId);
 
         return allProjects.stream()
-                .map(p -> new ProjectResponse(p.getId(), p.getTitle(), p.getStatus(), p.getCreatedAt(), p.getUpdatedAt()))
+                .map(p -> {
+                    List<ProjectStepResponse> stepResponses = p.getPipelineSteps().stream()
+                            .map(s -> new ProjectStepResponse(s.getStepType(), s.getStatus(), s.getErrorMessage()))
+                            .toList();
+
+                    return new ProjectResponse(
+                            p.getId(),
+                            p.getTitle(),
+                            p.getStatus(),
+                            p.getCreatedAt(),
+                            p.getUpdatedAt(),
+                            stepResponses
+                    );
+                })
                 .toList();
     }
 
@@ -89,7 +102,8 @@ public class ProjectService {
                         .stream()
                         .map(step -> new ProjectStepResponse(
                                 step.getStepType(),
-                                step.getStatus()
+                                step.getStatus(),
+                                step.getErrorMessage()
                         ))
                         .toList();
 

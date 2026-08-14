@@ -5,6 +5,7 @@ import dev.phu.gradion.book_illustrator.pipeline.enums.PipelineStepType;
 
 public record ProjectStepResponse(
         PipelineStepType type,
-        PipelineStepStatus status
+        PipelineStepStatus status,
+        String errorMessage
 ) {
 }

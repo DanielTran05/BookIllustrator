@@ -64,28 +64,57 @@ public class GeminiService {
         }
     }
 
-    public GeminiInteractionDto.InteractionResult generateStyle(
-            String bookText, // Đổi tên tham số cho rõ nghĩa
-            String customStyle
-    ) {
+    public GeminiInteractionDto.InteractionResult generateStyle(String bookText, String customStyle) {
 
         String prompt = (customStyle != null && !customStyle.isBlank())
                 ? """
-                  The user specified this visual style:
-                  %s
+                The user specified this visual style:
 
-                  Use this style as the visual direction.
-                  Refine and apply it consistently when creating
-                  prompts for the later illustration pipeline.
-                  """
+                {customStyle}
+
+                Use the user's style as the primary direction. Refine it only when necessary to make it suitable for consistent book illustration.
+
+                Return ONLY the final visual style description.
+
+                Do NOT include:
+                - analysis
+                - rationale
+                - explanations
+                - headings
+                - markdown
+                - emojis
+                - greetings
+                - introductory text
+                - references to this instruction
+
+                The result must be ready to store in the database and reuse directly as an image-generation prompt.
+                """
                 .formatted(customStyle)
                 : """
-                  Analyze the book and choose a suitable visual
-                  illustration style.
+                  Analyze the provided book content and define one concise visual style for illustrating this book.
+                
+                  Return ONLY the visual style description.
 
-                  Describe the style in enough detail that later
-                  character portraits and scene illustrations can
-                  reuse it consistently.
+                  Include:
+                  - overall visual mood
+                  - color palette
+                  - lighting
+                  - artistic medium
+                  - rendering style
+                  - atmosphere
+
+                  Do NOT include:
+                  - analysis
+                  - rationale
+                  - explanations
+                  - headings
+                  - markdown
+                  - emojis
+                  - greetings
+                  - introductory text
+                  - references to this instruction
+
+                  The result must be a professional visual style description that can be stored directly in the database and reused as an image-generation prompt.
                   """;
 
         List<Object> input = List.of(
@@ -101,7 +130,44 @@ public class GeminiService {
     }
 
     public GeminiInteractionDto.InteractionResult generateCharacters(String previousInteractionId) {
-        String prompt = "Using the book context and visual style from the previous interaction: Identify the main adult characters only. Return at most 2 characters. For each character provide name and detailed visual image prompt. The prompts must preserve the established visual style.";
+        String prompt =  """
+                Identify the main characters from the book.
+                
+                Generate at most 2 characters.
+                
+                Return ONLY a JSON array using this exact structure:
+                
+                [
+                  {
+                    "name": "Character name",
+                    "prompt": "Detailed visual description of the character"
+                  }
+                ]
+                
+                For each character prompt include only visual information:
+                - age
+                - gender
+                - physical appearance
+                - hair
+                - face
+                - body/build
+                - clothing
+                - important visual characteristics
+                - visual elements useful for consistent image generation
+                
+                Apply the established visual style from the previous step.
+                
+                Do NOT include:
+                - character analysis
+                - personality analysis
+                - story explanation
+                - narrative
+                - headings
+                - markdown
+                - emojis
+                - introductory text
+                - text outside the JSON array
+                """;
 
         Map<String, Object> schema = Map.of(
                 "type", "array",
@@ -115,29 +181,39 @@ public class GeminiService {
             String previousInteractionId
     ) {
         String prompt = """
-                Generate exactly ONE chapter for the illustration pipeline.
+               Based on the book context and the established visual style, create exactly 1 chapter scene for illustration.
+                
+               Return ONLY a JSON array using this exact structure:
 
-                Return ONLY valid JSON.
-                Do not return Markdown.
-                Do not return explanations.
-                Do not return a visual style guide.
-                Do not return multiple scenes.
-                Do not return headings.
-                Do not include analysis.
+               [
+                 {
+                   "name": "Short scene name",
+                   "prompt": "A concise but detailed image-generation prompt describing the scene"
+                 }
+               ]
 
-                The JSON must contain exactly these fields:
-                - name: short chapter/scene title
-                - prompt: ONE concise English image-generation prompt
+               The scene prompt must describe:
+               - setting
+               - characters present
+               - character actions
+               - composition
+               - lighting
+               - atmosphere
+               - relevant visual details
 
-                The prompt must:
-                - describe ONE specific scene from the book
-                - include the relevant characters
-                - incorporate the established visual style
-                - describe the environment, lighting, mood and composition
-                - be suitable to send directly to an image-generation model
-                - NOT contain instructions for another AI
-                - NOT contain sections such as "Visual Style Guide", "Color Palette", "Style Consistency", or "Pipeline"
-                - NOT contain Markdown or quotation marks around the prompt
+               Reuse the established character appearances and visual style.
+
+               Do NOT include:
+               - literary analysis
+               - explanation
+               - rationale
+               - story summary
+               - visual style analysis
+               - headings
+               - markdown
+               - emojis
+               - introductory text
+               - text outside the JSON array
 
                 Maximum prompt length: 150 words.
 
@@ -210,6 +286,13 @@ public class GeminiService {
     // =========================================================
 
     private GeminiInteractionDto.InteractionResult createInteraction(List<Object> input, String previousInteractionId, GeminiInteractionDto.ResponseFormat responseFormat) {
+
+//        try {
+//            Thread.sleep(5000);
+//        } catch (InterruptedException e) {
+//            Thread.currentThread().interrupt();
+//        }
+
         GeminiInteractionDto.InteractionRequest request = new GeminiInteractionDto.InteractionRequest(textModel, input, previousInteractionId, null, responseFormat);
         GeminiInteractionDto.InteractionResponse response = restClient.post()
                 .uri("/interactions")
@@ -217,6 +300,12 @@ public class GeminiService {
                 .body(request)
                 .retrieve()
                 .body(GeminiInteractionDto.InteractionResponse.class);
+
+        log.info(
+                "Gemini interaction: previous={}, new={}",
+                request.previousInteractionId(),
+                response.id()
+        );
 
         if (response == null || response.id() == null || !"completed".equalsIgnoreCase(response.status())) {
             throw new IllegalStateException("Gemini interaction did not complete successfully");
@@ -235,93 +324,6 @@ public class GeminiService {
         throw new IllegalStateException("No text output returned by Gemini");
     }
 
-//    private byte[] createImage(String prompt) {
-//        Map<String, Object> requestBody = Map.of(
-//                "contents", List.of(
-//                        Map.of(
-//                                "parts", List.of(
-//                                        Map.of("text", prompt)
-//                                )
-//                        )
-//                ),
-//                "generationConfig", Map.of(
-//                        "responseModalities", List.of("IMAGE")
-//                )
-//        );
-//
-//        try {
-//            Map<String, Object> response = restClient.post()
-//                    .uri("/models/" + imageModel + ":generateContent")
-//                    .contentType(MediaType.APPLICATION_JSON)
-//                    .body(requestBody)
-//                    .retrieve()
-//                    .body(Map.class);
-//
-//            if (response == null) {
-//                throw new IllegalStateException(
-//                        "Gemini image generation returned empty response"
-//                );
-//            }
-//
-//            List<Map<String, Object>> candidates =
-//                    (List<Map<String, Object>>) response.get("candidates");
-//
-//            if (candidates == null || candidates.isEmpty()) {
-//                throw new IllegalStateException(
-//                        "Gemini image generation returned no candidates"
-//                );
-//            }
-//
-//            Map<String, Object> content =
-//                    (Map<String, Object>) candidates.get(0).get("content");
-//
-//            if (content == null) {
-//                throw new IllegalStateException(
-//                        "Gemini response does not contain content"
-//                );
-//            }
-//
-//            List<Map<String, Object>> parts =
-//                    (List<Map<String, Object>>) content.get("parts");
-//
-//            if (parts == null || parts.isEmpty()) {
-//                throw new IllegalStateException(
-//                        "Gemini response does not contain parts"
-//                );
-//            }
-//
-//            for (Map<String, Object> part : parts) {
-//
-//                Map<String, Object> inlineData =
-//                        (Map<String, Object>) part.get("inlineData");
-//
-//                if (inlineData == null) {
-//                    continue;
-//                }
-//
-//                String base64Data =
-//                        (String) inlineData.get("data");
-//
-//                if (base64Data == null || base64Data.isBlank()) {
-//                    continue;
-//                }
-//
-//                return Base64.getDecoder().decode(base64Data);
-//            }
-//
-//            throw new IllegalStateException(
-//                    "Gemini response does not contain generated image data"
-//            );
-//
-//        } catch (Exception e) {
-//            log.error("Gemini image generation failed", e);
-//
-//            throw new IllegalStateException(
-//                    "Failed to generate image from Gemini",
-//                    e
-//            );
-//        }
-//    }
     private byte[] createImage(String prompt) {
 
         if (mockImageGeneration) {

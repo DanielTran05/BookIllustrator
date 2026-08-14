@@ -73,16 +73,19 @@ public class PipelineService {
             log.info("Pipeline step completed. project={}, step={}", projectId, stepType);
         } catch (Exception e) {
             log.error("Pipeline step failed. project={}, step={}", projectId, stepType, e);
-            self.failStep(projectId, stepType, e.getMessage());
+            self.failStep(projectId, stepType, getErrorMessage(e));
         }
     }
 
+    private String getErrorMessage(Exception e) {
+        return e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+    }
+
     // =========================================================
-    // 2. STEP PROCESSING
+    // 2. STEP PROCESSING GEMINI
     // =========================================================
 
     private void processStyle(Long projectId, String customStyle) {
-
         Project project = projectRepository.findById(projectId).orElseThrow();
 
         String bookText = geminiService.readBook(project.getBookTextPath());
@@ -109,11 +112,15 @@ public class PipelineService {
         if (characters.isEmpty()) throw new IllegalStateException("No characters found");
 
         for (Character character : characters) {
+            if (character.getPortraitPath() != null) {
+                continue;
+            }
+
             byte[] image = geminiService.generatePortrait(character.getPrompt(), project.getStylePrompt());
             fileStorageService.savePortrait(project.getId(), character.getId(), image);
             String apiPath = "/api/images/portraits/" + character.getId();
             character.setPortraitPath(apiPath);
-            characterRepository.save(character); // Save immediately
+            characterRepository.save(character);
         }
         self.completePortraitsStep(projectId);
     }
@@ -135,7 +142,10 @@ public class PipelineService {
         if (chapters.isEmpty() || characters.isEmpty()) throw new IllegalStateException("Missing characters or chapters");
 
         for (Chapter chapter : chapters) {
-            // Ghép nối prompt theo cấu trúc chuẩn: Scene + Visual Style + Character References
+            if (chapter.getIllustrationPath() != null) {
+                continue;
+            }
+
             StringBuilder finalPromptBuilder = new StringBuilder();
             finalPromptBuilder.append("Create one children's storybook scene illustration.\n\nScene:\n");
             finalPromptBuilder.append(chapter.getPrompt());
@@ -167,12 +177,18 @@ public class PipelineService {
         Project project = projectRepository.findByIdAndUserId(projectId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Project not found or access denied"));
         log.info("Project: {}", project.getId());
-        PipelineStep step = pipelineStepRepository.findByProjectIdAndStepType(projectId, stepType)
+
+        PipelineStep step = pipelineStepRepository.findByProjectIdAndStepTypeForUpdate(projectId, stepType)
                 .orElseThrow(() -> new IllegalArgumentException("Pipeline step not found"));
         validatePreviousStep(projectId, stepType);
 
-        if (step.getStatus() == PipelineStepStatus.RUNNING) throw new IllegalStateException("This step is already running");
-        if (step.getStatus() == PipelineStepStatus.SUCCEEDED) throw new IllegalStateException("This step has already completed");
+        if (step.getStatus() == PipelineStepStatus.RUNNING) {
+            throw new IllegalStateException("Step " + stepType + " is already running");
+        }
+
+        if (step.getStatus() == PipelineStepStatus.SUCCEEDED) {
+            throw new IllegalStateException("Step " + stepType + " has already completed");
+        }
 
         step.setStatus(PipelineStepStatus.RUNNING);
         step.setStartedAt(Instant.now());
