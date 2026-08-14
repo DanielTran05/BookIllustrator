@@ -1,27 +1,24 @@
 import axios from "axios";
-import cookies from 'react-cookies'
 
 export const endpoints = {
-    //auth
-    'login': '/auth/token',
-    'register': '/register',
-    'current-user': '/users/my-info',
+    // auth
+    'login': '/api/auth/session',
+    'current-user': '/auth/me',
+    'logout': '/api/auth/session',
 
-    //project
+    // project
     'projects': "/projects",
 }
 
+// Bật withCredentials để trình duyệt TỰ ĐỘNG gửi Session Cookie
 export const authApis = () => {
-    let token = cookies.load('token');
-
     return axios.create({
         baseURL: "http://localhost:8080/book-illustrator/",
-        headers: {
-            'Authorization': token ? `Bearer ${token}` : ""
-        }
-    })
+        withCredentials: true 
+    });
 }
 
 export default axios.create({
-    baseURL: "http://localhost:8080/book-illustrator/"
-})
+    baseURL: "http://localhost:8080/book-illustrator/",
+    withCredentials: true
+});

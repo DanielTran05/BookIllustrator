@@ -42,28 +42,73 @@ const ProjectDetail = () => {
     fetchProjectDetail();
   }, [id]);
 
+  // Logic Polling tự động cập nhật trạng thái từ Backend
+  useEffect(() => {
+    let pollingTimer;
+
+    // Quét mảng steps xem có bước nào đang ở trạng thái xử lý không
+    const isRunning = project?.steps?.some(
+      (s) => s.status === 'RUNNING' || s.status === 'IN_PROGRESS'
+    );
+
+    if (isRunning) {
+      // Đảm bảo UI luôn hiện spinner nếu DB báo đang chạy
+      setIsGenerating(true);
+      
+      // Bật bộ đếm, tự động gọi lại API mỗi 2 giây
+      pollingTimer = setInterval(() => {
+        fetchProjectDetail();
+      }, 2000);
+    } else {
+      // Nếu DB báo SUCCEEDED hoặc FAILED, tắt spinner đi
+      setIsGenerating(false);
+    }
+
+    // Cleanup: Xóa bộ đếm khi component unmount hoặc state thay đổi
+    return () => {
+      if (pollingTimer) clearInterval(pollingTimer);
+    };
+  }, [project]);
+
   // 2. Xác định bước hiện tại đang cần xử lý (Bước đầu tiên có status = PENDING hoặc IN_PROGRESS)
   const getCurrentStep = () => {
     if (!project || !project.steps) return null;
-    return project.steps.find(
-      (s) => s.status === 'PENDING' || s.status === 'IN_PROGRESS' || s.status === 'FAILED'
+    
+    // Ưu tiên 1: Tìm bước đang chạy hoặc đang lỗi
+    let active = project.steps.find(
+      (s) => s.status === 'RUNNING' || s.status === 'IN_PROGRESS' || s.status === 'FAILED'
     );
+    
+    // Ưu tiên 2: Nếu không có bước nào đang chạy/lỗi, tìm bước đang chờ
+    if (!active) {
+       active = project.steps.find((s) => s.status === 'PENDING');
+    }
+    
+    return active;
   };
 
   // 3. Xử lý gọi API sinh dữ liệu (Style, Characters,...)
   const handleRunStep = async (stepType) => {
     setIsGenerating(true);
     try {
-      // TODO: Gọi API tương ứng với stepType (POST /projects/{id}/generate-style, v.v...)
-      // await Apis.post(`/projects/${id}/steps/${stepType}/run`);
+      // 1. Chuẩn bị payload. Nếu đang ở bước STYLE thì gom customStyle từ ô input
+      const requestBody = {};
+      if (stepType === 'STYLE') {
+        const styleInput = document.getElementById('style-input');
+        if (styleInput && styleInput.value.trim() !== '') {
+          requestBody.customStyle = styleInput.value.trim();
+        }
+      }
+
+      // 2. Bắn lệnh Generate xuống Backend
+      await Apis.post(`${endpoints['projects']}/${id}/steps/${stepType}/generate`, requestBody);
       
-      // Tạm thời setTimeout giả lập gọi API, sau đó fetch lại data mới từ BE
-      setTimeout(() => {
-        fetchProjectDetail(); 
-        setIsGenerating(false);
-      }, 2000);
+      // 3. Lệnh POST thành công, Backend đã lưu RUNNING. Lập tức fetch lại data để UI cập nhật.
+      await fetchProjectDetail();
+      
     } catch (err) {
-      alert("Có lỗi xảy ra khi sinh dữ liệu!");
+      console.error(err);
+      alert(err.response?.data?.message || "Có lỗi xảy ra khi bắt đầu sinh dữ liệu!");
       setIsGenerating(false);
     }
   };
@@ -161,53 +206,59 @@ const ProjectDetail = () => {
           </div>
 
           {/* CHUYỆN & NHÂN VẬT */}
-          <div style={{ marginTop: '28px' }}>
-            {/* Render Chapters */}
+          {/* CHUYỆN & NHÂN VẬT */}
+          <div style={{ marginTop: '32px' }}>
+            
+            {/* Render Chapters (Khung ngang) */}
             {project.chapters && project.chapters.length > 0 && (
-              <>
-                <div className="panel-title"><h3>Chapters ({project.chapters.length})</h3></div>
-                <div className="entity-grid" style={{ gridTemplateColumns: '1fr', marginBottom: '28px' }}>
+              <div style={{ marginBottom: '40px' }}>
+                <h3 style={{ fontSize: '18px', marginBottom: '16px' }}>
+                  Chapters ({project.chapters.length})
+                </h3>
+                <div className="entity-grid chapter-grid">
                   {project.chapters.map((chap) => (
                     <div key={chap.id} className="entity-card">
-                      <div className={`art chapter ${chap.illustrationPath ? '' : 'pending'}`}>
+                      <div className="art-frame">
                         {chap.illustrationPath ? (
-                          <img src={chap.illustrationPath} alt="Chapter Art" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <img src={chap.illustrationPath} alt={chap.name} />
                         ) : (
-                          <span className="placeholder-label muted">Not generated yet</span>
+                          <span className="empty-state">NOT GENERATED YET</span>
                         )}
                       </div>
-                      <div className="body">
-                        <h5>{chap.name}</h5>
+                      <div className="card-info">
+                        <h4>{chap.name}</h4>
                         <p>{chap.prompt}</p>
                       </div>
                     </div>
                   ))}
                 </div>
-              </>
+              </div>
             )}
 
-            {/* Render Characters */}
+            {/* Render Characters (Khung dọc) */}
             {project.characters && project.characters.length > 0 && (
-              <>
-                <div className="panel-title"><h3>Characters ({project.characters.length})</h3></div>
-                <div className="entity-grid">
+              <div>
+                <h3 style={{ fontSize: '18px', marginBottom: '16px' }}>
+                  Characters ({project.characters.length})
+                </h3>
+                <div className="entity-grid character-grid">
                   {project.characters.map((char) => (
                     <div key={char.id} className="entity-card">
-                      <div className={`art ${char.portraitPath ? '' : 'pending'}`}>
+                      <div className="art-frame">
                         {char.portraitPath ? (
-                          <img src={char.portraitPath} alt="Character Art" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                          <img src={char.portraitPath} alt={char.name} />
                         ) : (
-                          <span className="placeholder-label muted">Not generated yet</span>
+                          <span className="empty-state">NOT GENERATED YET</span>
                         )}
                       </div>
-                      <div className="body">
-                        <h5>{char.name}</h5>
+                      <div className="card-info">
+                        <h4>{char.name}</h4>
                         <p>{char.prompt}</p>
                       </div>
                     </div>
                   ))}
                 </div>
-              </>
+              </div>
             )}
           </div>
         </div>
