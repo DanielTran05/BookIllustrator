@@ -1,12 +1,21 @@
+# Environment
 .env
 .env.*
 !.env.example
 
+# Build & Dependencies
 node_modules/
 target/
 build/
 dist/
 coverage/
+
+# Logs & Data
 *.log
+data/
+
+# IDE & OS
 .idea/
 .vscode/
+*.iml
+.DS_Store
