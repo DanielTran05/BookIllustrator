@@ -9,7 +9,7 @@ const ProjectList = () => {
   useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const response = await fetch('/api/projects'); // Đảm bảo cấu hình proxy trong package.json để tránh lỗi CORS
+        const response = await fetch('/api/projects');
         if (response.ok) {
           const data = await response.json();
           setProjects(data);
@@ -61,8 +61,7 @@ const ProjectList = () => {
                   Created {new Date(p.createdAt).toLocaleDateString()} · {p.status === 'DONE' ? 'All steps complete' : 'In progress'}
                 </span>
               </div>
-              
-              {/* Trạng thái hiển thị */}
+
               {p.status === 'DONE' ? (
                 <span className="gd-pill ink">Done</span>
               ) : p.status === 'DRAFT' ? (

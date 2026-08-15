@@ -1,6 +1,5 @@
 package dev.phu.gradion.book_illustrator.gemini.service;
 
-// IMPORT CHUẨN CỦA JACKSON
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -53,7 +52,7 @@ public class GeminiService {
     }
 
     // =========================================================
-    // FILE UPLOAD & TEXT GENERATION (GIỮ NGUYÊN NHƯ CŨ)
+    // FILE UPLOAD & TEXT GENERATION
     // =========================================================
 
     public String readBook(String bookTextPath) {
@@ -265,7 +264,6 @@ public class GeminiService {
 
     public List<CharacterGenerationResult> parseCharacters(String json) {
         try {
-            // FIX: Khai báo rõ kiểu List<CharacterGenerationResult> bên trong ngoặc nhọn
             return objectMapper.readValue(json, new TypeReference<List<CharacterGenerationResult>>() {});
         } catch (Exception e) {
             throw new IllegalStateException("Failed to parse characters from Gemini", e);
@@ -274,7 +272,6 @@ public class GeminiService {
 
     public List<ChapterGenerationResult> parseChapters(String json) {
         try {
-            // FIX: Khai báo rõ kiểu List<ChapterGenerationResult> bên trong ngoặc nhọn
             return objectMapper.readValue(json, new TypeReference<List<ChapterGenerationResult>>() {});
         } catch (Exception e) {
             throw new IllegalStateException("Failed to parse chapter from Gemini", e);
@@ -286,12 +283,6 @@ public class GeminiService {
     // =========================================================
 
     private GeminiInteractionDto.InteractionResult createInteraction(List<Object> input, String previousInteractionId, GeminiInteractionDto.ResponseFormat responseFormat) {
-
-//        try {
-//            Thread.sleep(5000);
-//        } catch (InterruptedException e) {
-//            Thread.currentThread().interrupt();
-//        }
 
         GeminiInteractionDto.InteractionRequest request = new GeminiInteractionDto.InteractionRequest(textModel, input, previousInteractionId, null, responseFormat);
         GeminiInteractionDto.InteractionResponse response = restClient.post()
@@ -415,7 +406,6 @@ public class GeminiService {
         }
     }
 
-    // Hàm phụ trợ đọc file ảnh mẫu từ thư mục resources/mock/illustration.png
     private byte[] loadMockImageBytes() {
         try (var inputStream =
                      getClass().getResourceAsStream("/mock/illustration.png")) {

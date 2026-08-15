@@ -31,11 +31,10 @@ const CreateProject = () => {
       setError('Có lỗi xảy ra khi đọc file.');
     };
 
-    // Bắt đầu đọc file dưới dạng Text
+
     reader.readAsText(file);
   };
 
-  // Hàm gọi API lưu Project
   const handleSubmit = async () => {
     if (!title.trim() || !bookText.trim()) {
       setError('Give the project a title and provide the book text (paste or upload).');
@@ -46,16 +45,13 @@ const CreateProject = () => {
     setIsSubmitting(true);
 
     try {
-      // Dùng Axios gọi POST đến /projects
       const response = await Apis.post(endpoints['projects'], {
         title: title,
         bookText: bookText
       });
 
-      // Nếu thành công, Axios trả dữ liệu trong response.data
       const newProject = response.data;
-      
-      // Chuyển hướng sang màn hình Detail của project vừa tạo
+
       navigate(`/projects/${newProject.id}`);
     } catch (err) {
       console.error("Lỗi tạo project:", err);
@@ -83,7 +79,6 @@ const CreateProject = () => {
         Give it a title, then paste the book's text or upload a .txt file.
       </p>
 
-      {/* Input Title */}
       <div className="gd-field">
         <label htmlFor="f-title">Project title <span className="req">*</span></label>
         <input 
@@ -94,11 +89,9 @@ const CreateProject = () => {
         />
       </div>
 
-      {/* Upload File & Textarea */}
       <div className="gd-field" style={{ marginTop: '16px' }}>
         <label htmlFor="book-textarea">Book text <span className="req">*</span></label>
-        
-        {/* Dropzone nhại lại file HTML gốc */}
+
         <div 
           className={`dropzone ${fileName ? 'has-file' : ''}`} 
           onClick={() => document.getElementById('file-input').click()}
@@ -128,14 +121,12 @@ const CreateProject = () => {
         />
       </div>
 
-      {/* Hiển thị lỗi */}
       {error && (
         <div className="gd-field err">
           {error}
         </div>
       )}
 
-      {/* Nút Submit */}
         <button 
         className="gd-btn gd-btn-primary" 
         style={{ 

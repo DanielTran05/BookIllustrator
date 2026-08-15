@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ProjectDetail from '../../screens/ProjectDetail';
 import Apis, { endpoints } from '../../configs/Apis';
 
-// Mock hàm default export của Apis.js
 jest.mock('../../configs/Apis', () => ({
     __esModule: true,
     default: {
@@ -34,7 +33,6 @@ describe('ProjectDetail Component', () => {
     });
 
     const renderComponent = () => {
-        // Dùng MemoryRouter để giả lập đang ở URL /projects/13
         return render(
             <MemoryRouter initialEntries={['/projects/13']}>
                 <Routes>
@@ -49,10 +47,8 @@ describe('ProjectDetail Component', () => {
         
         const { container } = renderComponent();
         
-        // Kiểm tra đúng class spinner dòng 88
         expect(container.querySelector('.spinner')).toBeInTheDocument();
 
-        // Chờ API trả dữ liệu về và hiển thị tiêu đề dự án
         expect(await screen.findByText('Hoa vang co xanh - Nguyen Nhat Anh')).toBeInTheDocument();
         expect(Apis.get).toHaveBeenCalledWith('/projects/13');
     });
@@ -60,7 +56,6 @@ describe('ProjectDetail Component', () => {
     test('displays API error state if fetch fails', async () => {
         Apis.get.mockRejectedValueOnce(new Error('Fetch failed'));
         renderComponent();
-        // Bắt lỗi theo text tại dòng 89
         expect(await screen.findByText('Không thể tải thông tin dự án.')).toBeInTheDocument();
     });
 
@@ -86,7 +81,6 @@ describe('ProjectDetail Component', () => {
             })
         ).toBeInTheDocument();
         
-        // Check nút bấm gọi hàm Generate Characters (Dòng 173)
         expect(screen.getByRole('button', { name: /Generate Characters/i })).toBeInTheDocument();
     });
 
@@ -100,13 +94,11 @@ describe('ProjectDetail Component', () => {
         Apis.get.mockResolvedValueOnce({ data: failedProjectData });
         renderComponent();
 
-        // Nút sẽ đổi thành chữ "Regenerate Style" (Dòng 171)
         expect(await screen.findByRole('button', { name: /Regenerate Style/i })).toBeInTheDocument();
     });
 
     test('calls POST generation API when button is clicked', async () => {
-        // GET cho lần render đầu, và GET lần 2 sau khi POST thành công (Dòng 81)
-        Apis.get.mockResolvedValue({ data: mockProjectData }); 
+        Apis.get.mockResolvedValue({ data: mockProjectData });
         Apis.post.mockResolvedValueOnce({ data: {} });
 
         renderComponent();
@@ -115,7 +107,6 @@ describe('ProjectDetail Component', () => {
         fireEvent.click(btn);
 
         await waitFor(() => {
-            // Kiểm tra Endpoint post bắn đi chính xác (Dòng 78)
             expect(Apis.post).toHaveBeenCalledWith('/projects/13/steps/CHARACTERS/generate', {});
         });
     });
@@ -129,10 +120,8 @@ describe('ProjectDetail Component', () => {
         Apis.get.mockResolvedValueOnce({ data: doneProjectData });
         renderComponent();
 
-        // Bắt text thông báo hoàn thành (Dòng 137)
         expect(await screen.findByText(/All steps complete — nothing left to generate./i)).toBeInTheDocument();
         
-        // Nút bấm không còn xuất hiện
         const btn = screen.queryByRole('button', { name: /Generate/i });
         expect(btn).not.toBeInTheDocument(); 
     });

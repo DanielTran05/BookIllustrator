@@ -25,16 +25,13 @@ public class GeminiController {
     @GetMapping(produces = MediaType.IMAGE_PNG_VALUE)
     public byte[] testImg() {
         try {
-            // 1. Gọi trực tiếp hàm sinh ảnh chân dung từ GeminiService
             byte[] image = geminiService.generatePortrait(
                     "A young Vietnamese boy, short black hair, simple countryside clothes",
                     "Soft watercolor children's book illustration, fresh green colors, warm sunlight"
             );
 
-            // 2. Lưu tạm ra file trên thư mục gốc để kiểm tra thủ công nếu muốn
             Files.write(Path.of("test-image.png"), image);
 
-            // 3. Trả về trực tiếp mảng byte để trình duyệt hiển thị luôn ảnh PNG
             return image;
 
         } catch (Exception e) {

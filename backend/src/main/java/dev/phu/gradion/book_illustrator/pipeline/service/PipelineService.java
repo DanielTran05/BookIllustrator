@@ -160,7 +160,6 @@ public class PipelineService {
                 finalPromptBuilder.append("\n- ").append(character.getName()).append(": ").append(character.getPrompt());
             }
 
-            // Gửi bản tổng hợp này vào hàm sinh ảnh
             byte[] image = geminiService.generateIllustration(project.getStylePrompt(), characters, finalPromptBuilder.toString());
 
             fileStorageService.saveIllustration(project.getId(), chapter.getId(), image);
@@ -217,7 +216,7 @@ public class PipelineService {
     public void completeStyleStep(Long projectId, String styleResult, String interactionId) {
         Project project = projectRepository.findById(projectId).orElseThrow();
         project.setStylePrompt(styleResult);
-        project.setInteractionId(interactionId); // Cập nhật Interaction ID
+        project.setInteractionId(interactionId);
         project.setCurrentStep(PipelineStepType.CHARACTERS);
         project.setStatus(ProjectStatus.IN_PROGRESS);
         projectRepository.save(project);
@@ -233,7 +232,7 @@ public class PipelineService {
                 .project(project).name(result.name()).prompt(result.prompt()).build()).toList();
         characterRepository.saveAll(characters);
 
-        project.setInteractionId(interactionId); // Cập nhật Interaction ID
+        project.setInteractionId(interactionId);
         project.setCurrentStep(PipelineStepType.PORTRAITS);
         projectRepository.save(project);
         markStepSucceeded(projectId, PipelineStepType.CHARACTERS);
@@ -256,7 +255,7 @@ public class PipelineService {
                 .project(project).name(result.name()).prompt(result.prompt()).build()).toList();
         chapterRepository.saveAll(chapters);
 
-        project.setInteractionId(interactionId); // Cập nhật Interaction ID
+        project.setInteractionId(interactionId);
         project.setCurrentStep(PipelineStepType.ILLUSTRATIONS);
         projectRepository.save(project);
         markStepSucceeded(projectId, PipelineStepType.CHAPTERS);

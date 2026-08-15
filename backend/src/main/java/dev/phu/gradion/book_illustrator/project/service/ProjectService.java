@@ -38,7 +38,7 @@ public class ProjectService {
 
     FileStorageService fileStorageService;
 
-    @Transactional      //van de: rollback .txt van con,
+    @Transactional
     public ProjectResponse createProject(Long userId, CreateProjectRequest request) throws Exception {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -46,7 +46,7 @@ public class ProjectService {
         Project p = Project.builder()
                 .user(user)
                 .title(request.title())
-                .bookTextPath("") // will be updated after saving the book
+                .bookTextPath("")
                 .status(ProjectStatus.DRAFT)
                 .build();
 
@@ -147,6 +147,6 @@ public class ProjectService {
 
     @Transactional
     public void deleteProject(Long userId, Long projectId) {
-        // TODO
+
     }
 }

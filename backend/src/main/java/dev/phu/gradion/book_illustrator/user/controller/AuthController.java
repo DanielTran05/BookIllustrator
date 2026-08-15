@@ -16,10 +16,6 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
     private final SessionService sessionService;
 
-    //POST   /api/auth/session
-    //GET    /api/auth/me
-    //DELETE /api/auth/session
-
     @PostMapping("/session")
     public ResponseEntity<UserResponse> createSession(
             @Valid @RequestBody CreateSessionRequest request,

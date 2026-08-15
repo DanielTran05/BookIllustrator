@@ -44,8 +44,7 @@ export const Header = () => {
                 <div className="gd-nav-user">
                     <div className="gd-nav-avatar">{initials}</div>
                     {user?.name || 'Default User'}
-                    
-                    {/* Sửa 3: Gọi hàm handleLogout vào onClick */}
+
                     <a href="#logout" onClick={handleLogout}>
                         Sign out
                     </a>

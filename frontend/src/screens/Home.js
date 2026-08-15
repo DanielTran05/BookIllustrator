@@ -36,7 +36,6 @@ const Home = () => {
     ILLUSTRATIONS: 'Illustrations'
   };
 
-  // Helper: Lấy danh sách các bước ĐÃ HOÀN THÀNH (SUCCEEDED)
   const getCompletedSteps = (steps = []) => {
     return ORDERED_STEPS.filter(type => {
       const step = steps.find(s => s.type === type);
@@ -100,8 +99,7 @@ const Home = () => {
         <div className="project-list">
           {projects.map((p, i) => {
             const completedStepTypes = getCompletedSteps(p.steps);
-            
-            // Nối chuỗi "Style + Characters done"
+
             let metaText = `Created ${formatDate(p.createdAt)}`;
             if (completedStepTypes.length > 0) {
               const labels = completedStepTypes.map(type => STEP_LABELS[type]);
@@ -117,15 +115,12 @@ const Home = () => {
                 onClick={() => navigate(`/projects/${p.id}`)}
                 onKeyDown={(e) => e.key === 'Enter' && navigate(`/projects/${p.id}`)}
               >
-                {/* TRÁI: Tiêu đề và Mô tả */}
                 <div className="title">
                   <h4>{p.title}</h4>
                   <span className="meta">{metaText}</span>
                 </div>
-                
-                {/* PHẢI: Thanh tiến trình và Nút trạng thái */}
+
                 <div className="status-section">
-                  {/* Chỉ hiển thị gạch ngang nếu project không phải là DRAFT */}
                   {p.status !== 'DRAFT' && (
                     <div className="mini-progress">
                       {ORDERED_STEPS.map((type, index) => {

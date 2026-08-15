@@ -46,10 +46,8 @@ public class SessionService {
                 .expiresAt(expiresAt)
                 .build();
 
-        // Lưu vào DB để lấy được ID chính thức
         session = sessionRepository.save(session);
 
-        // Lấy ID chính thức (UUID) chuyển thành String và đưa cho Cookie
         addSessionCookie(response, session.getId().toString(), expiresAt);
 
         return toResponse(user);

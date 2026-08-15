@@ -135,7 +135,7 @@ button { font-family: inherit; }
 
 footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
 
-/* ---- Stepper Nằm Ngang ---- */
+/* ---- Stepper Ngang ---- */
 .stepper {
   display: flex;
   align-items: center;
@@ -176,7 +176,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   background: var(--grad-orange);
 }
 
-/* ---- Layout 2 Cột (2fr 1fr) ---- */
 .detail-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -184,7 +183,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   align-items: start;
 }
 
-/* ---- Panel Bên Trái ---- */
 .step-panel {
   background: #fff;
   border: 1px solid var(--border-2);
@@ -208,7 +206,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   margin: 0;
 }
 
-/* ---- Card Bên Phải (Side Note) ---- */
 .side-note {
   background: var(--grad-paper);
   border-radius: var(--r-3);
@@ -240,7 +237,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   }
 }
 
-/* Lưới hiển thị Card */
 .entity-grid {
   display: grid;
   gap: 24px;
@@ -249,10 +245,9 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
 .chapter-grid {
-  grid-template-columns: 1fr; /* Chapter thường hiển thị 1 cột to */
+  grid-template-columns: 1fr;
 }
 
-/* Kiểu dáng Card */
 .entity-card {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
@@ -262,9 +257,8 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   flex-direction: column;
 }
 
-/* Khung chứa ảnh hoặc Placeholder */
 .art-frame {
-  background-color: #f9fafb; /* Màu nền xám nhạt */
+  background-color: #f9fafb;
   border-bottom: 1px solid #e5e7eb;
   width: 100%;
   display: flex;
@@ -273,7 +267,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   position: relative;
 }
 
-/* Tỷ lệ khung hình: Dọc cho Character, Ngang cho Chapter */
 .character-grid .art-frame {
   aspect-ratio: 3 / 4; 
 }
@@ -281,7 +274,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   aspect-ratio: 16 / 9;
 }
 
-/* Chữ NOT GENERATED YET */
 .empty-state {
   color: #9ca3af;
   font-size: 13px;
@@ -290,7 +282,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   text-transform: uppercase;
 }
 
-/* Ảnh khi đã được tạo */
 .art-frame img {
   width: 100%;
   height: 100%;
@@ -298,7 +289,6 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   display: block;
 }
 
-/* Phần thông tin chữ bên dưới */
 .card-info {
   padding: 20px;
 }
@@ -315,19 +305,16 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   line-height: 1.5;
 }
 
-/* Layout cho một dòng Project */
 .project-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  /* Giữ nguyên các padding/border cũ của bạn nếu có */
 }
 
-/* Khu vực hiển thị gạch ngang và Badge */
 .status-section {
   display: flex;
   align-items: center;
-  gap: 20px; /* Khoảng cách giữa thanh gạch và nút In progress */
+  gap: 20px;
 }
 
 .mini-progress {
@@ -339,9 +326,9 @@ footer.app-footer { text-align: center; padding: var(--sp-7) var(--sp-5); }
   width: 24px;
   height: 4px;
   border-radius: 2px;
-  background-color: #d1d5db; /* Màu xám mặc định (chưa chạy) */
+  background-color: #d1d5db;
 }
 
 .mini-progress .dash.done {
-  background-color: #ff6b00; /* Màu cam Gradion (đã xong) */
+  background-color: #ff6b00;
 }

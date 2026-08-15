@@ -3,7 +3,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import Apis, { endpoints } from '../configs/Apis';
 import '../GradionStyles.css';
 
-// Cấu hình label cho các bước
 const STEP_CONFIG = {
   STYLE: 'Style',
   CHARACTERS: 'Characters',
@@ -18,16 +17,12 @@ const ProjectDetail = () => {
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
-  // State quản lý việc gọi API chạy step
+
   const [isGenerating, setIsGenerating] = useState(false);
-  // State quản lý Modal xem text
   const [showTextModal, setShowTextModal] = useState(false);
 
-  // 1. Fetch dữ liệu Project Detail
   const fetchProjectDetail = async () => {
     try {
-      // Giả định bạn truyền thêm id vào path
       const response = await Apis.get(`${endpoints['projects']}/${id}`);
       setProject(response.data);
     } catch (err) {
@@ -42,44 +37,35 @@ const ProjectDetail = () => {
     fetchProjectDetail();
   }, [id]);
 
-  // Logic Polling tự động cập nhật trạng thái từ Backend
   useEffect(() => {
     let pollingTimer;
 
-    // Quét mảng steps xem có bước nào đang ở trạng thái xử lý không
     const isRunning = project?.steps?.some(
       (s) => s.status === 'RUNNING' || s.status === 'IN_PROGRESS'
     );
 
     if (isRunning) {
-      // Đảm bảo UI luôn hiện spinner nếu DB báo đang chạy
       setIsGenerating(true);
       
-      // Bật bộ đếm, tự động gọi lại API mỗi 2 giây
       pollingTimer = setInterval(() => {
         fetchProjectDetail();
       }, 2000);
     } else {
-      // Nếu DB báo SUCCEEDED hoặc FAILED, tắt spinner đi
       setIsGenerating(false);
     }
 
-    // Cleanup: Xóa bộ đếm khi component unmount hoặc state thay đổi
     return () => {
       if (pollingTimer) clearInterval(pollingTimer);
     };
   }, [project]);
 
-  // 2. Xác định bước hiện tại đang cần xử lý (Bước đầu tiên có status = PENDING hoặc IN_PROGRESS)
   const getCurrentStep = () => {
     if (!project || !project.steps) return null;
     
-    // Ưu tiên 1: Tìm bước đang chạy hoặc đang lỗi
     let active = project.steps.find(
       (s) => s.status === 'RUNNING' || s.status === 'IN_PROGRESS' || s.status === 'FAILED'
     );
     
-    // Ưu tiên 2: Nếu không có bước nào đang chạy/lỗi, tìm bước đang chờ
     if (!active) {
        active = project.steps.find((s) => s.status === 'PENDING');
     }
@@ -87,11 +73,9 @@ const ProjectDetail = () => {
     return active;
   };
 
-  // 3. Xử lý gọi API sinh dữ liệu (Style, Characters,...)
   const handleRunStep = async (stepType) => {
     setIsGenerating(true);
     try {
-      // 1. Chuẩn bị payload. Nếu đang ở bước STYLE thì gom customStyle từ ô input
       const requestBody = {};
       if (stepType === 'STYLE') {
         const styleInput = document.getElementById('style-input');
@@ -100,10 +84,8 @@ const ProjectDetail = () => {
         }
       }
 
-      // 2. Bắn lệnh Generate xuống Backend
       await Apis.post(`${endpoints['projects']}/${id}/steps/${stepType}/generate`, requestBody);
       
-      // 3. Lệnh POST thành công, Backend đã lưu RUNNING. Lập tức fetch lại data để UI cập nhật.
       await fetchProjectDetail();
       
     } catch (err) {
@@ -113,7 +95,6 @@ const ProjectDetail = () => {
     }
   };
 
-  // Render UI Loading / Lỗi
   if (loading) return <div className="center-page"><span className="spinner"></span></div>;
   if (error || !project) return <div className="center-page"><p>{error}</p></div>;
 
@@ -122,7 +103,6 @@ const ProjectDetail = () => {
 
   return (
     <div className="app-body">
-      {/* Nút quay lại & Tiêu đề */}
       <button className="back-link" style={{ background: 'none', border: 'none', padding: 0 }} onClick={() => navigate('/projects')}>
         ← Back to projects
       </button>
@@ -131,7 +111,6 @@ const ProjectDetail = () => {
         Created {new Date(project.createdAt).toLocaleDateString()}
       </p>
 
-      {/* STEPPER: Dựa hoàn toàn vào mảng steps từ Backend */}
       <div className="stepper">
         {project.steps.map((step, index) => {
           const isSucceeded = step.status === 'SUCCEEDED';
@@ -160,9 +139,7 @@ const ProjectDetail = () => {
       </div>
 
       <div className="detail-grid">
-        {/* Cột trái: Panel Action & Danh sách Entity */}
         <div>
-          {/* ACTION PANEL */}
           <div className="step-panel">
             {isDone ? (
               <>
@@ -209,11 +186,8 @@ const ProjectDetail = () => {
             )}
           </div>
 
-          {/* CHUYỆN & NHÂN VẬT */}
-          {/* CHUYỆN & NHÂN VẬT */}
           <div style={{ marginTop: '32px' }}>
-            
-            {/* Render Chapters (Khung ngang) */}
+
             {project.chapters && project.chapters.length > 0 && (
               <div style={{ marginBottom: '40px' }}>
                 <h3 style={{ fontSize: '18px', marginBottom: '16px' }}>
@@ -239,7 +213,6 @@ const ProjectDetail = () => {
               </div>
             )}
 
-            {/* Render Characters (Khung dọc) */}
             {project.characters && project.characters.length > 0 && (
               <div>
                 <h3 style={{ fontSize: '18px', marginBottom: '16px' }}>
@@ -267,7 +240,6 @@ const ProjectDetail = () => {
           </div>
         </div>
 
-        {/* Cột phải: Thông tin Note (Style hoặc Book Text) */}
         <div>
           {project.style ? (
             <div className="side-note">
@@ -290,7 +262,6 @@ const ProjectDetail = () => {
         </div>
       </div>
 
-      {/* Modal hiển thị toàn bộ nội dung sách */}
       {showTextModal && (
         <div className="modal-overlay" onClick={() => setShowTextModal(false)}>
           <div className="modal-box" onClick={(e) => e.stopPropagation()}>

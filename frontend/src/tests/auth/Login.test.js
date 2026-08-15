@@ -20,7 +20,6 @@ describe('Login Component', () => {
         jest.clearAllMocks();
         localStorage.clear();
 
-        // authApis() phải trả về axios instance giả
         authApis.mockReturnValue({
             post: mockPost
         });

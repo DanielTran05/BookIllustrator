@@ -22,7 +22,6 @@ const App = () => {
 
   useEffect(() => {
     const checkSession = async () => {
-      // Thêm chốt chặn: Nếu đã có user trong localStorage thì tắt loading và ngừng luôn, không gọi API nữa
       if (localStorage.getItem('user')) {
         setLoading(false);
         return;

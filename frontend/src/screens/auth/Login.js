@@ -34,7 +34,6 @@ const Login = () => {
 
         setLoading(true);
         try {
-            // GỌI API LOGIN
             const response = await authApis().post(endpoints['login'], {
                 name: name.trim(),
                 email: email.trim()
@@ -42,13 +41,11 @@ const Login = () => {
 
             localStorage.setItem('user', JSON.stringify(response.data));
 
-            // CẬP NHẬT CONTEXT
             dispatch({
                 type: "LOGIN",
                 payload: response.data
             });
 
-            // CHUYỂN HƯỚNG VỀ TRANG CHỦ DỰ ÁN
             navigate('/');
             
         } catch (err) {
@@ -62,13 +59,12 @@ const Login = () => {
     return (
         <div className="login-container">
             <div className="login-card">
-                {/* Thay src bằng đường dẫn ảnh logo Gradion thật của dự án */}
+
                 <img 
                     src="/gradion-logo.png" 
                     alt="Gradion" 
                     className="login-logo"
                     onError={(e) => {
-                        // Fallback text nếu không tìm thấy ảnh
                         e.target.style.display = 'none';
                         e.target.insertAdjacentHTML('afterend', '<h2 style="color:#ff6b00;font-weight:bold;margin-bottom:20px;">GRADION</h2>');
                     }}
