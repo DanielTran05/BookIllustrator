@@ -17,6 +17,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -95,20 +97,32 @@ class PipelineServiceTest {
         PipelineStep step = PipelineStep.builder()
                 .stepType(PipelineStepType.STYLE)
                 .status(PipelineStepStatus.RUNNING)
+                .startedAt(Instant.now().minus(Duration.ofMinutes(5)))
                 .build();
 
         when(projectRepository.findByIdAndUserId(projectId, userId))
                 .thenReturn(Optional.of(project));
 
-        when(pipelineStepRepository.findByProjectIdAndStepTypeForUpdate(projectId, PipelineStepType.STYLE))
+        when(pipelineStepRepository
+                .findByProjectIdAndStepTypeForUpdate(
+                        projectId,
+                        PipelineStepType.STYLE
+                ))
                 .thenReturn(Optional.of(step));
 
         IllegalStateException exception = assertThrows(
                 IllegalStateException.class,
-                () -> pipelineService.startStep(userId, projectId, PipelineStepType.STYLE)
+                () -> pipelineService.startStep(
+                        userId,
+                        projectId,
+                        PipelineStepType.STYLE
+                )
         );
 
-        assertEquals("Step STYLE is already running", exception.getMessage());
+        assertEquals("Step STYLE is already running",
+                exception.getMessage()
+        );
+
         verify(pipelineStepRepository, never()).save(step);
     }
 
@@ -197,4 +211,53 @@ class PipelineServiceTest {
         verifyNoInteractions(characterRepository);
         verifyNoInteractions(projectRepository);
     }
+
+    @Test
+    void shouldRecoverStaleRunningStepAndAllowRetry() {
+        Long userId = 1L;
+        Long projectId = 10L;
+
+        Project project = mock(Project.class);
+
+        PipelineStep staleStep = PipelineStep.builder()
+                .stepType(PipelineStepType.STYLE)
+                .status(PipelineStepStatus.RUNNING)
+                .startedAt(Instant.now().minus(Duration.ofMinutes(20)))
+                .errorMessage(null)
+                .build();
+
+        when(projectRepository.findByIdAndUserId(projectId, userId))
+                .thenReturn(Optional.of(project));
+
+        when(pipelineStepRepository
+                .findByProjectIdAndStepTypeForUpdate(
+                        projectId,
+                        PipelineStepType.STYLE
+                ))
+                .thenReturn(Optional.of(staleStep));
+
+        pipelineService.startStep(
+                userId,
+                projectId,
+                PipelineStepType.STYLE
+        );
+
+        // Stale execution phải được recover và cho phép retry
+        assertEquals(
+                PipelineStepStatus.RUNNING,
+                staleStep.getStatus()
+        );
+
+        assertNull(staleStep.getErrorMessage());
+
+        assertTrue(staleStep.getStartedAt()
+                .isAfter(Instant.now().minus(Duration.ofSeconds(5)))
+        );
+
+        assertNull(staleStep.getCompletedAt());
+
+        verify(pipelineStepRepository, times(2)).save(staleStep);
+    }
+
+
 }

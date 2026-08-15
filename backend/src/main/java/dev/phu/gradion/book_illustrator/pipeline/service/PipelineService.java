@@ -28,6 +28,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
@@ -44,6 +45,8 @@ public class PipelineService {
 
     GeminiService geminiService;
     FileStorageService fileStorageService;
+
+    static Duration STALE_STEP_TIMEOUT = Duration.ofMinutes(10);
 
     @Autowired
     @Lazy
@@ -183,7 +186,20 @@ public class PipelineService {
         validatePreviousStep(projectId, stepType);
 
         if (step.getStatus() == PipelineStepStatus.RUNNING) {
-            throw new IllegalStateException("Step " + stepType + " is already running");
+            Instant startedAt = step.getStartedAt();
+
+            if (startedAt != null && startedAt.isBefore(Instant.now().minus(STALE_STEP_TIMEOUT))) {
+
+                log.warn("Recovering stale step. project={}, step={}", projectId, stepType);
+
+                step.setStatus(PipelineStepStatus.FAILED);
+                step.setErrorMessage("Previous execution timed out. Retry is allowed.");
+                step.setCompletedAt(Instant.now());
+                pipelineStepRepository.save(step);
+
+            } else {
+                throw new IllegalStateException("Step " + stepType + " is already running");
+            }
         }
 
         if (step.getStatus() == PipelineStepStatus.SUCCEEDED) {
